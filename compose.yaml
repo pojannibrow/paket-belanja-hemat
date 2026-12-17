@@ -1,0 +1,22 @@
+name: paket-belanja-hemat
+services:
+  paketku:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8090:80"
+    volumes:
+      - paket_data:/var/www/html/writable
+      - type: bind
+        source: ./.env
+        target: /var/www/html/.env
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/api/kategori') === false ? 1 : 0);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  paket_data:

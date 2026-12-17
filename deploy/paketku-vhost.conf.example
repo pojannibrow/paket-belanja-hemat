@@ -1,0 +1,14 @@
+# Template untuk Apache yang sudah melayani HTTPS di VM.
+# Ganti hostname dan file sertifikat. Aktifkan proxy, proxy_http, headers, ssl.
+# Apache dalam container harus terhubung ke jaringan paket-belanja-hemat_default.
+<VirtualHost *:443>
+    ServerName paketku.example.org
+    SSLEngine on
+    SSLCertificateFile /etc/letsencrypt/live/paketku.example.org/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/paketku.example.org/privkey.pem
+    ProxyRequests Off
+    ProxyPreserveHost On
+    RequestHeader set X-Forwarded-Proto "https"
+    ProxyPass / http://paketku:80/
+    ProxyPassReverse / http://paketku:80/
+</VirtualHost>
