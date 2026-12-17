@@ -27,6 +27,17 @@ final class CatalogTest extends CIUnitTestCase
         $this->assertCount(3, json_decode($result->getJSON(), true)['data']);
     }
 
+    public function testCatalogPhotosAndFilteredViews(): void
+    {
+        $home = $this->get('/');
+        $this->assertStringContainsString('assets/photos/kos-lebar.webp', $home->getBody());
+        $this->assertStringContainsString('assets/photos/kos.webp', $home->getBody());
+        $this->assertStringContainsString('assets/photos/kos-lebar.webp', $this->get('paket/1')->getBody());
+        $this->get('/?simpan=1')->assertDontSee('Paket pilihan');
+        $this->get('/?q=kopi')->assertDontSee('Paket pilihan');
+        $this->get('/?kategori=donasi')->assertDontSee('Anak Kos Seminggu');
+    }
+
     public function testStoreOfflineStillReturnsPackage(): void
     {
         $old = getenv('TOKO_TOKEN');

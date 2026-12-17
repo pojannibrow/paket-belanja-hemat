@@ -11,7 +11,7 @@
 'api/paket/1'=>'Komposisi satu paket tanpa meminta harga toko.',
 'api/paket/1/estimasi'=>'Semua pilihan produk, subtotal, dan estimasi total dalam rupiah.',
 ] as $path=>$text): ?>
-<div class="doc"><a href="<?= site_url($path) ?>"><code>GET <?= esc(site_url($path)) ?></code></a><p><?= esc($text) ?></p></div>
+<div class="doc"><a class="endpoint" href="<?= site_url($path) ?>"><b>GET</b><code><?= esc(site_url($path)) ?></code><svg><use href="#diagonal"/></svg></a><p><?= esc($text) ?></p></div>
 <?php endforeach ?>
 <h3>Membaca hasil estimasi</h3>
 <p>Gunakan <code>data.items[].products</code> untuk pilihan kemasan. Subtotal tiap baris memakai produk pertama, diurutkan dari harga terendah. Jika <code>missing</code> lebih dari nol, <code>total</code> bernilai null dan <code>subtotal</code> hanya menghitung barang yang ditemukan.</p>

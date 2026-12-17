@@ -1,17 +1,17 @@
 <?php
-$sprites = ['beras'=>0, 'minyak'=>1, 'telur'=>2, 'bawang merah'=>3, 'tomat'=>4, 'bawang putih'=>5,
-    'cabai'=>6, 'wortel'=>7, 'gula'=>8, 'garam'=>8, 'tepung'=>9, 'susu'=>13, 'mie'=>18,
-    'kecap'=>23, 'kopi'=>24, 'teh'=>25, 'air mineral'=>26];
+$photos = [
+    'Anak Kos Seminggu' => 'kos', 'Dapur Keluarga' => 'dapur',
+    'Kedai Kopi Susu' => 'kopi', 'Berbagi Sembako' => 'sembako',
+    'Gerobak Gorengan' => 'gorengan', 'Teman Begadang' => 'begadang',
+    'Akhir Pekan Manis' => 'kue', 'Dapur Umum' => 'umum',
+    'Sarapan Praktis' => 'sarapan', 'Warung Mi' => 'mi',
+    'Bingkisan Warga' => 'bingkisan', 'Bekal Sekolah' => 'bekal',
+];
+$defaults = ['keluarga'=>'dapur', 'donasi'=>'sembako', 'umkm'=>'kopi', 'mahasiswa'=>'kos'];
+$photo = $photos[$p['name']] ?? $defaults[$p['category_slug']] ?? 'dapur';
+if ($wide && in_array($photo, ['kos', 'kopi', 'begadang'], true)) {
+    $photo .= '-lebar';
+}
 ?>
-<div class="art <?= esc($p['category_slug']) ?>" aria-hidden="true">
-<?php foreach (array_slice($p['items'], 0, 3) as $item):
-    $n = 15;
-    foreach ($sprites as $word => $index) {
-        if (str_starts_with(mb_strtolower($item['name']), $word)) {
-            $n = $index;
-            break;
-        }
-    } ?>
-<i class="<?= $n >= 16 ? 'pantry' : '' ?>" style="--x:<?= $n % 4 ?>;--y:<?= intdiv($n % 16, 4) ?>"></i>
-<?php endforeach ?>
-</div>
+<img class="photo <?= $photo ?>" src="<?= base_url('assets/photos/' . $photo . '.webp') ?>"
+    alt="" decoding="async" <?= $priority ? 'fetchpriority="high"' : 'loading="lazy"' ?>>

@@ -19,7 +19,7 @@ Di komputer pengembangan yang sudah diinisialisasi cukup jalankan **php tools/de
 - PaketKu berjalan di 127.0.0.1 port 8090. Kategori, paket dan isi paket tersimpan di `writable/paket.sqlite`. Perubahan admin tetap tersimpan setelah demo berhenti.
 - Port 8091 menjalankan endpoint CI4 asli dari proyek toko lokal dengan database harga contoh di `writable/cache/demo.sqlite` dan kunci JWT acak. Data contoh harga dibuat ulang setiap kali demo dimulai. Server demo hanya menerima POST batch dari komputer sendiri.
 - Contoh paket pertama memakai dua kemasan beras, satu minyak, satu telur, satu gula, dan satu garam. Harga contoh menghasilkan Rp95.500. Ganti minyak 1 L menjadi 2 L untuk mendapatkan Rp112.500.
-- Ilustrasi dan font DM Sans berasal dari aset lokal toko. Nama paket, komposisi, jumlah, dan kategori dimiliki oleh PaketKu. Tombol simpan memakai penyimpanan lokal browser.
+- PaketKu memakai [foto stok Unsplash](PHOTOS.md) serta font Anton dan Manrope yang dilayani dari server sendiri. Nama paket, komposisi, jumlah, dan kategori dimiliki oleh PaketKu. Tombol simpan memakai penyimpanan lokal browser.
 
 ## Menjalankan PaketKu secara mandiri
 

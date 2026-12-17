@@ -7,7 +7,9 @@ try {
 } catch {}
 const buttons = document.querySelectorAll('[data-save]');
 function refreshSaved() {
-  document.getElementById('counter').textContent = saved.size;
+  const counter = document.getElementById('counter');
+  counter.textContent = saved.size;
+  counter.hidden = saved.size === 0;
   for (const button of buttons) {
     const active = saved.has(button.dataset.save);
     button.setAttribute('aria-pressed', active);
@@ -29,6 +31,52 @@ for (const button of buttons) {
   };
 }
 refreshSaved();
+
+const search = document.querySelector('.search input[type=search]');
+document.addEventListener('keydown', event => {
+  if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey &&
+      !event.target.closest('input, textarea, select, [contenteditable]')) {
+    event.preventDefault();
+    search.focus();
+    search.select();
+  }
+});
+
+const slides = [...document.querySelectorAll('.slide')];
+if (slides.length > 1) {
+  let current = 0;
+  const controls = document.querySelector('.controls');
+  controls.hidden = false;
+  function showSlide(index) {
+    current = (index + slides.length) % slides.length;
+    slides.forEach((slide, i) => { slide.hidden = i !== current; });
+    controls.querySelector('#current').textContent = String(current + 1).padStart(2, '0');
+    controls.style.setProperty('--progress', (current + 1) / slides.length);
+  }
+  for (const button of controls.querySelectorAll('[data-step]')) {
+    button.onclick = () => showSlide(current + Number(button.dataset.step));
+  }
+  showSlide(0);
+}
+
+const packages = document.getElementById('packages');
+if (packages) {
+  const modes = document.querySelector('.modes');
+  modes.hidden = false;
+  function setMode(name) {
+    packages.classList.toggle('list', name === 'list');
+    for (const button of modes.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', button.dataset.mode === name);
+    }
+  }
+  for (const button of modes.querySelectorAll('button')) {
+    button.onclick = () => {
+      setMode(button.dataset.mode);
+      try { localStorage.setItem('paketku:mode', button.dataset.mode); } catch {}
+    };
+  }
+  try { setMode(localStorage.getItem('paketku:mode') === 'list' ? 'list' : 'grid'); } catch {}
+}
 
 const panel = document.getElementById('estimate');
 if (panel) {
