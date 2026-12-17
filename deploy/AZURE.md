@@ -1,33 +1,38 @@
-# Rencana hosting di VM Azure yang sama
+# PaketKu di Azure
 
-Konfigurasi ini disiapkan untuk tahap berikutnya. Semua perintah di bawah dijalankan dari folder proyek di VM saat siap melakukan deployment. Periksa kapasitas disk, memori, port 8090, akses ke API toko, dan konfigurasi HTTPS saat itu. Tidak diperlukan akses database toko.
+Produksi berjalan pada VM khusus Ubuntu 24.04 dengan Nginx, PHP 8.3 FPM dan PostgreSQL 16. Proyek berada di `/var/www/paket-belanja-hemat`. Document root Nginx hanya menunjuk ke `public/`. Konfigurasi Docker di root proyek merupakan alternatif untuk demo SQLite lokal dan tidak dipakai oleh VM ini.
 
-## Siapkan container
+- [Website](https://172.197.176.47/) dan [panduan API](https://172.197.176.47/panduan) dilayani melalui HTTPS. HTTP dialihkan ke HTTPS kecuali untuk validasi sertifikat.
+- Database `paketku` dan role aplikasi berada di PostgreSQL lokal. Port 5432 hanya mendengarkan localhost. Batasi SSH ke IP pengelola dan izinkan TCP 80 serta 443 untuk publik.
+- Untuk daftar paket, kategori dan isi, CI4 membaca database sendiri. Estimasi membuat satu permintaan per paket ke API toko di VM lain. JWT terbatas untuk pembacaan produk dan pencarian harga batch disimpan hanya di server.
+- `deploy/nginx.conf.example` sesuai dengan konfigurasi host saat dipasang. Sebelum mengaktifkan HTTPS pada host baru, arahkan port 80 ke webroot /var/www/html untuk ACME dan terbitkan sertifikat untuk IP yang benar.
+- File `.env` produksi mengikuti `deploy/azure.env.example`. Isi sandi database acak, token baca toko dan hash sandi admin di VM. File ini harus terbaca oleh pemilik deployment dan grup www-data saja (0640). Izinkan PHP menulis ke `writable/`. Jangan menyimpan salinan rahasia di bawah public atau Git.
+- Gunakan `php tools/admin-hash.php` untuk membuat hash baru saat mengganti sandi admin. Simpan hash dalam petik tunggal dan perbarui catatan sandi pengelola secara aman.
 
-1. Salin kode proyek ke direktori tersendiri. Abaikan vendor, .env, cache, SQLite lokal, serta build.
-2. Buat .env produksi dari deploy/azure.env.example dan ganti alamat contoh dengan nama host HTTPS yang sudah dipilih. Gunakan JWT khusus dengan izin baca harga, bukan JWT admin. Tentukan hash admin melalui tools/admin-hash.php atau biarkan kosong untuk menonaktifkan login. Simpan berkas agar dapat dibaca oleh www-data container dan pemilik VM saja.
-3. Bangun image dan jalankan migrasi dengan pengguna www-data agar SQLite dapat ditulis oleh Apache.
+## Memperbarui aplikasi
+
+Buat cadangan sebelum migrasi. Periksa perubahan terbaru dan jalankan perintah dari akun pengelola VM. Jangan mengganti .env dengan contoh dari Git.
 
 ```bash
-docker compose config --quiet
-docker compose build
-docker compose run --rm --user www-data paketku php spark migrate --all
-docker compose run --rm --user www-data paketku php spark db:seed CatalogSeeder
-docker compose up -d
-docker compose ps
-curl -fsS http://127.0.0.1:8090/api/kategori
+cd /var/www/paket-belanja-hemat
+sudo -u postgres pg_dump -Fc -d paketku -f "/var/backups/paketku/paketku-$(date +%Y%m%d-%H%M%S).dump"
+git pull --ff-only origin main
+composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+sudo -u www-data php spark migrate --all
+sudo systemctl reload php8.3-fpm
 ```
 
-Volume paket_data menyimpan seluruh writable. Gunakan cadangan SQLite konsisten sebelum migrasi berikutnya. Hindari menghapus volume. Gunakan satu instance aplikasi untuk konfigurasi SQLite ini. File .env di-mount hanya baca sehingga perubahan pada file perlu diikuti pembuatan ulang container bila file diganti.
+Hanya saat menyiapkan database kosong, jalankan `sudo -u www-data php spark db:seed CatalogSeeder` sesudah migrasi. Data awal memuat empat kategori, dua belas paket dan 48 baris komposisi. Perubahan admin tersimpan di database. Jangan mereset database untuk memperbarui kode.
 
-## HTTPS
+## Pemeriksaan layanan
 
-- Gunakan nama host khusus, misalnya paketku.example.org, dengan DNS menuju IP VM dan sertifikat yang mencakup nama itu. Sertifikat IP toko tidak mencakup hostname baru.
-- Konfigurasi Compose mengikat port 8090 ke loopback. Tidak perlu membuka port 8090 di Azure. Gunakan reverse proxy HTTPS yang sudah melayani 443 pada VM.
-- Jika Apache toko berjalan di container, tambahkan koneksi ke jaringan eksternal `paket-belanja-hemat_default` pada layanan Apache melalui konfigurasi Compose toko yang ada. Pertahankan jaringan default, volume dan aturan TLS lama. Jangan menimpa file override yang sudah ada. Apache harus dapat menjangkau `http://paketku:80/`. Jika proxy berada langsung di host, gunakan `http://127.0.0.1:8090/`.
-- Adaptasi deploy/paketku-vhost.conf.example sebagai virtual host tambahan. Pastikan modul yang tercantum aktif, jalur sertifikat benar dan pembaruan sertifikat me-reload Apache. Uji konfigurasi Apache sebelum reload. Pertahankan akses toko dan pengecualian challenge sertifikat yang ada.
-- Verifikasi bahwa TOKO_URL dapat dijangkau dari dalam container PaketKu lewat HTTPS. Bila VM tidak bisa menjangkau IP publiknya sendiri, gunakan nama DNS dengan resolusi internal dan sertifikat yang cocok. Pertahankan verifikasi TLS.
+```bash
+sudo systemctl is-active nginx php8.3-fpm postgresql snap.certbot.renew.timer
+sudo nginx -t
+sudo -u postgres psql -d paketku -c 'select count(*) from packages'
+curl -fsS https://172.197.176.47/api/kategori
+curl -fsS https://172.197.176.47/api/paket/1/estimasi
+sudo /snap/bin/certbot certificates
+```
 
-## Uji setelah publikasi
-
-Buka beranda toko dan PaketKu. Periksa /api/kategori, /api/paket/1, /api/paket/1/estimasi, login admin, dan validitas HTTPS dari luar VM. Gunakan produk yang dikenali oleh toko untuk membandingkan total. Jika harga gagal, cek token, sertifikat dan log aplikasi. Jika perlu kembali ke versi sebelumnya, nonaktifkan hanya vhost PaketKu dan hentikan container PaketKu dengan docker compose stop dari direktori PaketKu.
+Certbot menggunakan webroot /var/www/html dan timer pembaruan. Deploy hook menguji konfigurasi lalu memuat ulang Nginx. Pertahankan akses publik untuk validasi HTTP di port 80. Pantau kedaluwarsa token toko secara terpisah dari sertifikat. Untuk HTTP 503 pada estimasi, periksa token, konektivitas dan validitas TLS toko. Untuk masalah lain periksa log di writable/logs serta log Nginx.

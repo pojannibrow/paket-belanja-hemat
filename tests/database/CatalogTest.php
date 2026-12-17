@@ -20,6 +20,9 @@ final class CatalogTest extends CIUnitTestCase
         $this->get('api/kategori')->assertJSONFragment(['data'=>[['slug'=>'mahasiswa']]]);
         $this->get('api/paket/1')->assertJSONFragment(['data'=>['items'=>[['name'=>'Beras', 'quantity'=>2]]]]);
         $this->get('api/paket/999')->assertStatus(404);
+        $found = json_decode($this->get('api/paket?q=anak')->getJSON(), true)['data'];
+        $this->assertSame(1, $found[0]['id']);
+        $this->assertSame(1, $found[0]['category_id']);
         $result = $this->get('api/paket?kategori=mahasiswa');
         $this->assertCount(3, json_decode($result->getJSON(), true)['data']);
     }

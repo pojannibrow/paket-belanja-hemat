@@ -18,6 +18,17 @@ final class EstimatorTest extends CIUnitTestCase
         $this->assertSame([3, 2], array_column($estimate['items'][0]['products'], 'id'));
     }
 
+    public function testRiceDoesNotIncludeRiceFlour(): void
+    {
+        $flour = ['id'=>43, 'name'=>'Tepung Beras Rose Brand', 'price'=>8000];
+        $rice = ['id'=>9, 'name'=>'Beras Ramos Eceran 1kg', 'price'=>15000];
+        $estimate = (new Estimator())->calculate([
+            ['name'=>'Beras', 'quantity'=>2], ['name'=>'Tepung Beras', 'quantity'=>1],
+        ], ['Beras'=>[$flour, $rice], 'Tepung Beras'=>[$flour]]);
+        $this->assertSame([$rice], $estimate['items'][0]['products']);
+        $this->assertSame(38000, $estimate['total']);
+    }
+
     public function testPartialEstimateHasNoFinalTotal(): void
     {
         $estimate = (new Estimator())->calculate([

@@ -16,7 +16,11 @@ class Catalog
 
     public function categories(): array
     {
-        return $this->db->table('categories')->orderBy('id')->get()->getResultArray();
+        $rows = $this->db->table('categories')->orderBy('id')->get()->getResultArray();
+        foreach ($rows as &$row) {
+            $row['id'] = (int) $row['id'];
+        }
+        return $rows;
     }
 
     public function packages(string $category = '', string $query = '', ?int $id = null): array
@@ -31,7 +35,10 @@ class Catalog
             $builder->where('p.id', $id);
         }
         if ($query !== '') {
-            $builder->groupStart()->like('p.name', $query)->orLike('p.description', $query)->groupEnd();
+            $builder->groupStart()
+                ->like('p.name', $query, 'both', null, true)
+                ->orLike('p.description', $query, 'both', null, true)
+                ->groupEnd();
         }
         $rows = $builder->orderBy('p.id')->get()->getResultArray();
         if (!$rows) {
@@ -44,6 +51,8 @@ class Catalog
             $groups[$item['package_id']][] = ['name' => $item['name'], 'quantity' => (int) $item['quantity']];
         }
         foreach ($rows as &$row) {
+            $row['id'] = (int) $row['id'];
+            $row['category_id'] = (int) $row['category_id'];
             $row['items'] = $groups[$row['id']] ?? [];
         }
         return $rows;

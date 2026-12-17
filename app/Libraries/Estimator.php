@@ -16,6 +16,10 @@ class Estimator
                     || !is_numeric($product['id'] ?? null) || preg_match('/\bindustri\b/iu', $name)) {
                     continue;
                 }
+                // The store searches substrings, so "beras" also returns rice flour.
+                if (mb_strtolower(trim($item['name'])) === 'beras' && preg_match('/\btepung\s+beras\b/iu', $name)) {
+                    continue;
+                }
                 $options[] = [
                     'id' => (int) $product['id'], 'name' => $name, 'price' => (int) round($price),
                 ];

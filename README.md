@@ -1,6 +1,6 @@
 # PaketKu · Paket Belanja Hemat
 
-Aplikasi CodeIgniter 4 untuk menyusun daftar belanja dan memperkirakan harga per kemasan. PaketKu memiliki database SQLite sendiri. Aplikasi lain dapat mengambil kategori dan komposisi paket meskipun toko tidak tersedia.
+Aplikasi CodeIgniter 4 untuk menyusun daftar belanja dan memperkirakan harga per kemasan. PaketKu memakai PostgreSQL di VM Azure dan SQLite untuk demo lokal. [Katalog publik](https://172.197.176.47/) dan [panduan API](https://172.197.176.47/panduan) tersedia melalui HTTPS. Aplikasi lain dapat mengambil kategori dan komposisi paket meskipun toko tidak tersedia.
 
 ## Demo lokal bersama API toko
 
@@ -57,7 +57,7 @@ PaketKu mengirim satu POST ke `/api/products/batch-prices` dengan header Authori
 {"names":["Beras","Minyak Goreng","Garam Dapur"]}
 ```
 
-Setiap `data.items[]` berisi nama, `quantity`, pilihan `products` dan `subtotal`. Pilihan awal adalah harga kemasan terendah, tanpa menyamakan berat atau volume. Harga dibulatkan ke rupiah. Produk bertanda industri disaring. Pencocokan mengikuti pencarian teks toko, jadi periksa nama dan ukuran. Perubahan varian dan kuantitas di halaman hanya memengaruhi simulasi browser.
+Setiap `data.items[]` berisi nama, `quantity`, pilihan `products` dan `subtotal`. Pilihan awal adalah harga kemasan terendah, tanpa menyamakan berat atau volume. Harga dibulatkan ke rupiah. Produk bertanda industri disaring. Pencarian beras mengecualikan tepung beras. Pencocokan mengikuti pencarian teks toko, jadi periksa nama dan ukuran. Perubahan varian dan kuantitas di halaman hanya memengaruhi simulasi browser.
 
 - HTTP 200 dengan `missing > 0` berarti harga sebagian barang tidak tersedia. `subtotal` hanya menjumlahkan barang yang ditemukan dan `total` bernilai null.
 - HTTP 404 berarti ID paket tidak ada.
@@ -65,4 +65,4 @@ Setiap `data.items[]` berisi nama, `quantity`, pilihan `products` dan `subtotal`
 
 ## Pengujian dan hosting
 
-Jalankan `vendor/bin/phpunit.bat --no-coverage` di Windows atau `vendor/bin/phpunit --no-coverage` di Linux. Tes otomatis memakai SQLite dalam memori. Panduan untuk deployment berikutnya tersedia di [deploy/AZURE.md](deploy/AZURE.md).
+Jalankan `vendor/bin/phpunit.bat --no-coverage` di Windows atau `vendor/bin/phpunit --no-coverage` di Linux. Tes otomatis memakai SQLite dalam memori. Panduan deployment PostgreSQL tersedia di [deploy/AZURE.md](deploy/AZURE.md).
